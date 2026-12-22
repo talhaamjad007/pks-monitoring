@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Runtime files
+logs/
+.run/
+
+# macOS metadata
+.DS_Store
+**/.DS_Store
+__MACOSX/
+
+# Node-RED runtime backups
+.config.*.json.backup
+.flows.json.backup
+
+# Local runtime configuration
+.config.runtime.json
+.config.users.json
+.config.nodes.json
