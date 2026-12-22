@@ -1,5 +1,7 @@
 # Virtual Palm Oil Mill (PKS) Monitoring and Control
 
+<img width="2880" height="5532" alt="PKS Monitoring Dashboard" src="https://github.com/user-attachments/assets/d4d929fc-d298-4759-a2fe-ba9ae9f991fc" />
+
 IoT Final Project, Master of Informatics Program. Compiled by Talha Amjad.
 
 A prototype that monitors and controls a virtual palm oil mill in real time, built without hardware:
