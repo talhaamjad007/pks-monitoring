@@ -1,0 +1,2632 @@
+[
+    {
+        "id": "t1",
+        "type": "tab",
+        "label": "1 Simulator (edge)",
+        "disabled": false,
+        "info": "Flow 1. Simulates 8 devices (4 sensor types x 2). Publishes JSON to MQTT every second."
+    },
+    {
+        "id": "t2",
+        "type": "tab",
+        "label": "2 Ingest MQTT to Kafka",
+        "disabled": false,
+        "info": "Flow 2. Subscribes to pks/+/+/+, validates each message and produces it to Kafka (key = device_id). Bad messages go to the dead-letter topic."
+    },
+    {
+        "id": "t3",
+        "type": "tab",
+        "label": "3 Kafka to InfluxDB",
+        "disabled": false,
+        "info": "Flow 3. Consumer group iot-sink reads sensor-raw and writes points to InfluxDB (event time)."
+    },
+    {
+        "id": "t4",
+        "type": "tab",
+        "label": "4 Rules and alerts",
+        "disabled": false,
+        "info": "Flow 4. Threshold rules with hysteresis, device presence, alert events and automatic commands."
+    },
+    {
+        "id": "t5",
+        "type": "tab",
+        "label": "5 Virtual actuators",
+        "disabled": false,
+        "info": "Flow 5. Steam valve and CPO pump. Commands arrive on pks/cmd/#, status is published retained on pks/status/#."
+    },
+    {
+        "id": "t6",
+        "type": "tab",
+        "label": "6 Dashboard and manual control",
+        "disabled": false,
+        "info": "Flow 6. Dashboard 2.0: gauges, trends, device status, alert list, manual control, InfluxDB history."
+    },
+    {
+        "id": "cfg_mqtt",
+        "type": "mqtt-broker",
+        "name": "Mosquitto (localhost:1883)",
+        "broker": "127.0.0.1",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "cfg_kafka",
+        "type": "kafkajs-client",
+        "name": "Kafka (localhost:9092)",
+        "brokers": "127.0.0.1:9092",
+        "clientid": "pks-node-red",
+        "connectiontimeout": 3000,
+        "requesttimeout": 25000,
+        "advancedretry": false,
+        "maxretrytime": 30000,
+        "initialretrytime": 300,
+        "factor": 0.2,
+        "multiplier": 2,
+        "retries": 5,
+        "auth": "none",
+        "tlsselfsign": false,
+        "tlscacert": "",
+        "tlsclientcert": "",
+        "tlsprivatekey": "",
+        "tlspassphrase": "",
+        "saslssl": true,
+        "saslmechanism": "plain",
+        "loglevel": "error"
+    },
+    {
+        "id": "cfg_influx",
+        "type": "influxdb",
+        "hostname": "127.0.0.1",
+        "port": "8086",
+        "protocol": "http",
+        "database": "pks",
+        "name": "InfluxDB 1.x (database pks)",
+        "usetls": false,
+        "influxdbVersion": "1.x",
+        "url": "http://localhost:8086",
+        "timeout": "10",
+        "rejectUnauthorized": true
+    },
+    {
+        "id": "ui_base",
+        "type": "ui-base",
+        "name": "PKS Dashboard",
+        "path": "/pks",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": true,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false
+    },
+    {
+        "id": "ui_theme",
+        "type": "ui-theme",
+        "name": "PKS Theme",
+        "colors": {
+            "surface": "#fcfcfd",
+            "primary": "#0d74ce",
+            "bgPage": "#f3f4f7",
+            "groupBg": "#ffffff",
+            "groupOutline": "#d9d9e0"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "ui_page",
+        "type": "ui-page",
+        "name": "PKS Monitoring",
+        "ui": "ui_base",
+        "path": "/overview",
+        "icon": "home",
+        "layout": "grid",
+        "theme": "ui_theme",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": "0",
+                "cols": "3"
+            },
+            {
+                "name": "Tablet",
+                "px": "576",
+                "cols": "6"
+            },
+            {
+                "name": "Small Desktop",
+                "px": "768",
+                "cols": "9"
+            },
+            {
+                "name": "Desktop",
+                "px": "1024",
+                "cols": "12"
+            }
+        ],
+        "order": 1,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "g_live",
+        "type": "ui-group",
+        "name": "Live values (Kafka to Node-RED)",
+        "page": "ui_page",
+        "width": "12",
+        "height": "1",
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "g_trend",
+        "type": "ui-group",
+        "name": "Live trends (last 5 minutes)",
+        "page": "ui_page",
+        "width": "12",
+        "height": "1",
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "g_status",
+        "type": "ui-group",
+        "name": "Device status (online / offline)",
+        "page": "ui_page",
+        "width": "6",
+        "height": "1",
+        "order": 3,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "g_alerts",
+        "type": "ui-group",
+        "name": "Latest alerts",
+        "page": "ui_page",
+        "width": "6",
+        "height": "1",
+        "order": 4,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "g_ctrl",
+        "type": "ui-group",
+        "name": "Virtual actuators: AUTO / MANUAL control",
+        "page": "ui_page",
+        "width": "6",
+        "height": "1",
+        "order": 5,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "g_sim",
+        "type": "ui-group",
+        "name": "Simulator controls (fault injection)",
+        "page": "ui_page",
+        "width": "6",
+        "height": "1",
+        "order": 6,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "g_hist",
+        "type": "ui-group",
+        "name": "History: 1-minute averages stored in InfluxDB",
+        "page": "ui_page",
+        "width": "12",
+        "height": "1",
+        "order": 7,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "c1",
+        "type": "comment",
+        "z": "t1",
+        "name": "Edge simulator: 8 devices, 1 Hz, MQTT QoS 1",
+        "info": "Topic: pks/{location}/{device_id}/{sensor_type}. Payload: device_id, location, sensor_type, value, unit, timestamp.",
+        "x": 250,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "i_tick",
+        "type": "inject",
+        "z": "t1",
+        "name": "every 1 s",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "3",
+        "topic": "",
+        "payload": "",
+        "payloadType": "str",
+        "x": 130,
+        "y": 100,
+        "wires": [
+            [
+                "f_sim"
+            ]
+        ]
+    },
+    {
+        "id": "f_sim",
+        "type": "function",
+        "z": "t1",
+        "name": "Generate sensor readings",
+        "func": "// FLOW 1 - Edge simulator. Runs every second (inject) and returns one MQTT message per device.\n// Process model: each value is a mean-reverting random walk. The steam valve and the CPO pump\n// (virtual actuators, state kept in global context) change the process, so the control loop is closed.\n\nconst DEVICES = [\n  { id: 'temp-01',  loc: 'sterilizer-1', type: 'temperature', unit: 'C'   },\n  { id: 'temp-02',  loc: 'sterilizer-2', type: 'temperature', unit: 'C'   },\n  { id: 'press-01', loc: 'sterilizer-1', type: 'pressure',    unit: 'bar' },\n  { id: 'press-02', loc: 'sterilizer-2', type: 'pressure',    unit: 'bar' },\n  { id: 'wgt-01',   loc: 'conveyor-1',   type: 'weight',      unit: 'kg'  },\n  { id: 'wgt-02',   loc: 'conveyor-2',   type: 'weight',      unit: 'kg'  },\n  { id: 'lvl-01',   loc: 'cpo-tank-1',   type: 'level',       unit: '%'   },\n  { id: 'lvl-02',   loc: 'cpo-tank-2',   type: 'level',       unit: '%'   }\n];\n\nconst now = Date.now();\nconst gauss = () => {\n  let u = 0, v = 0;\n  while (u === 0) u = Math.random();\n  while (v === 0) v = Math.random();\n  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);\n};\nconst round = (x, d) => Math.round(x * Math.pow(10, d)) / Math.pow(10, d);\nconst clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));\n\n// internal process state (kept between ticks in node context)\nlet s = context.get('sim');\nif (!s) {\n  s = {\n    'temp-01': 128, 'temp-02': 127, 'press-01': 2.75, 'press-02': 2.72,\n    'wgt-01': 1500, 'wgt-02': 1900, 'lvl-01': 55, 'lvl-02': 62,\n    wgtTarget: { 'wgt-01': 1500, 'wgt-02': 1900 }, wgtNext: { 'wgt-01': 0, 'wgt-02': 0 }\n  };\n}\n\n// shared state written by the actuator flow and by the dashboard buttons\nconst act = global.get('act') || {};\nconst faults = global.get('faults') || {};\nconst failed = global.get('failed') || {};\nconst valve = act['steam-valve-01'];\nconst valveClosed = !!valve && (valve.state === 'CLOSED' || Number(valve.setpoint) <= 10);\nconst pumpOn = !!(act['cpo-pump-01'] && act['cpo-pump-01'].state === 'ON');\nconst overheat = (faults.sterilizer || 0) > now;   // steam overheating on sterilizer-1 (temperature rises)\nconst surge = (faults.pressure || 0) > now;        // pressure surge on sterilizer-1 (pressure rises)\nconst overload = (faults.overload || 0) > now;     // conveyor-1 overload\nconst fastFill = (faults.fastfill || 0) > now;     // CPO tank 1 fills quickly\n\nconst out = [];\nfor (const d of DEVICES) {\n  let value;\n  if (d.type === 'temperature') {\n    let target = valveClosed ? 123 : 128;\n    if (overheat && d.loc === 'sterilizer-1' && !valveClosed) target = 143;\n    s[d.id] += 0.08 * (target - s[d.id]) + gauss() * 0.25;\n    value = round(s[d.id], 1);\n  } else if (d.type === 'pressure') {\n    let target = valveClosed ? 2.6 : 2.75;\n    if (surge && d.loc === 'sterilizer-1' && !valveClosed) target = 3.4;\n    s[d.id] += 0.08 * (target - s[d.id]) + gauss() * 0.012;\n    value = round(s[d.id], 3);\n  } else if (d.type === 'weight') {\n    if (now >= s.wgtNext[d.id]) {                       // a new batch of fruit bunches every ~20 s\n      s.wgtTarget[d.id] = 900 + Math.random() * 1900;\n      s.wgtNext[d.id] = now + 20000;\n    }\n    const target = (overload && d.id === 'wgt-01') ? 3300 : s.wgtTarget[d.id];\n    s[d.id] += 0.3 * (target - s[d.id]) + gauss() * 25;\n    value = Math.round(clamp(s[d.id], 0, 4000));\n  } else {\n    const inflow = (d.id === 'lvl-01' ? 0.18 : 0.15) * ((fastFill && d.id === 'lvl-01') ? 6 : 1);\n    s[d.id] = clamp(s[d.id] + inflow - (pumpOn ? 0.7 : 0) + gauss() * 0.04, 0, 100);\n    value = round(s[d.id], 1);\n  }\n  if (failed[d.id]) continue;                            // simulated device failure: stays silent\n  out.push({\n    topic: 'pks/' + d.loc + '/' + d.id + '/' + d.type,\n    qos: 1,\n    retain: false,\n    payload: JSON.stringify({\n      device_id: d.id, location: d.loc, sensor_type: d.type,\n      value: value, unit: d.unit, timestamp: new Date(now).toISOString()\n    })\n  });\n}\ncontext.set('sim', s);\nreturn [out];\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 360,
+        "y": 100,
+        "wires": [
+            [
+                "m_pub"
+            ]
+        ]
+    },
+    {
+        "id": "m_pub",
+        "type": "mqtt out",
+        "z": "t1",
+        "name": "Publish to MQTT (QoS 1)",
+        "topic": "",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "cfg_mqtt",
+        "x": 640,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "c1b",
+        "type": "comment",
+        "z": "t1",
+        "name": "Fault injection (dashboard buttons, group 'Simulator controls')",
+        "info": "",
+        "x": 300,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "b_sterilizer",
+        "type": "ui-button",
+        "z": "t1",
+        "group": "g_sim",
+        "name": "Inject: sterilizer-1 overheating (rule R1)",
+        "label": "Inject: sterilizer-1 overheating (rule R1)",
+        "order": 1,
+        "width": "6",
+        "height": "1",
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "sterilizer",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 150,
+        "y": 230,
+        "wires": [
+            [
+                "f_fault"
+            ]
+        ]
+    },
+    {
+        "id": "b_pressure",
+        "type": "ui-button",
+        "z": "t1",
+        "group": "g_sim",
+        "name": "Inject: sterilizer-1 pressure surge (rule R2)",
+        "label": "Inject: sterilizer-1 pressure surge (rule R2)",
+        "order": 2,
+        "width": "6",
+        "height": "1",
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "pressure",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 150,
+        "y": 275,
+        "wires": [
+            [
+                "f_fault"
+            ]
+        ]
+    },
+    {
+        "id": "b_overload",
+        "type": "ui-button",
+        "z": "t1",
+        "group": "g_sim",
+        "name": "Inject: conveyor-1 overload (rule R6)",
+        "label": "Inject: conveyor-1 overload (rule R6)",
+        "order": 3,
+        "width": "6",
+        "height": "1",
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "overload",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 150,
+        "y": 320,
+        "wires": [
+            [
+                "f_fault"
+            ]
+        ]
+    },
+    {
+        "id": "b_fastfill",
+        "type": "ui-button",
+        "z": "t1",
+        "group": "g_sim",
+        "name": "Inject: CPO tank-1 fast fill",
+        "label": "Inject: CPO tank-1 fast fill",
+        "order": 4,
+        "width": "6",
+        "height": "1",
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "fastfill",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 150,
+        "y": 365,
+        "wires": [
+            [
+                "f_fault"
+            ]
+        ]
+    },
+    {
+        "id": "f_fault",
+        "type": "function",
+        "z": "t1",
+        "name": "Set fault timer",
+        "func": "// FLOW 1 - Fault injection buttons on the dashboard. msg.payload = fault name.\nconst DURATION = { sterilizer: 30000, pressure: 30000, overload: 15000, fastfill: 60000 };\nconst LABEL = {\n  sterilizer: 'Sterilizer-1 overheating (30 s)',\n  pressure: 'Sterilizer-1 pressure surge (30 s)',\n  overload: 'Conveyor-1 overload (15 s)',\n  fastfill: 'CPO tank-1 fast fill (60 s)'\n};\nconst name = String(msg.payload);\nif (!DURATION[name]) return null;\nconst faults = global.get('faults') || {};\nfaults[name] = Date.now() + DURATION[name];\nglobal.set('faults', faults);\nreturn { payload: 'Injected: ' + LABEL[name] };\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 290,
+        "wires": [
+            [
+                "t_simstate"
+            ]
+        ]
+    },
+    {
+        "id": "t_simstate",
+        "type": "ui-text",
+        "z": "t1",
+        "group": "g_sim",
+        "order": 10,
+        "width": "6",
+        "height": "1",
+        "name": "Simulator",
+        "label": "Simulator",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 640,
+        "y": 290,
+        "wires": []
+    },
+    {
+        "id": "sw_fail1",
+        "type": "ui-switch",
+        "z": "t1",
+        "name": "Simulate failure of device temp-02",
+        "label": "Simulate failure of device temp-02",
+        "group": "g_sim",
+        "order": 5,
+        "width": "6",
+        "height": "1",
+        "passthru": false,
+        "decouple": false,
+        "topic": "temp-02",
+        "topicType": "str",
+        "style": "",
+        "className": "",
+        "layout": "row-spread",
+        "clickableArea": "switch",
+        "onvalue": true,
+        "onvalueType": "bool",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": false,
+        "offvalueType": "bool",
+        "officon": "",
+        "offcolor": "",
+        "x": 190,
+        "y": 450,
+        "wires": [
+            [
+                "f_fail"
+            ]
+        ]
+    },
+    {
+        "id": "sw_fail2",
+        "type": "ui-switch",
+        "z": "t1",
+        "name": "Simulate failure of device lvl-02",
+        "label": "Simulate failure of device lvl-02",
+        "group": "g_sim",
+        "order": 6,
+        "width": "6",
+        "height": "1",
+        "passthru": false,
+        "decouple": false,
+        "topic": "lvl-02",
+        "topicType": "str",
+        "style": "",
+        "className": "",
+        "layout": "row-spread",
+        "clickableArea": "switch",
+        "onvalue": true,
+        "onvalueType": "bool",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": false,
+        "offvalueType": "bool",
+        "officon": "",
+        "offcolor": "",
+        "x": 190,
+        "y": 500,
+        "wires": [
+            [
+                "f_fail"
+            ]
+        ]
+    },
+    {
+        "id": "f_fail",
+        "type": "function",
+        "z": "t1",
+        "name": "Mark device failed",
+        "func": "// FLOW 1 - Simulate a device failure. msg.topic = device_id, msg.payload = true (fail) or false (recover).\nconst failed = global.get('failed') || {};\nfailed[String(msg.topic)] = (msg.payload === true);\nglobal.set('failed', failed);\nreturn { payload: 'Device ' + msg.topic + (msg.payload === true ? ' FAILED (no data)' : ' recovered') };\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 430,
+        "y": 470,
+        "wires": [
+            [
+                "t_simstate"
+            ]
+        ]
+    },
+    {
+        "id": "c2",
+        "type": "comment",
+        "z": "t2",
+        "name": "MQTT to Kafka. Partition key = device_id (per-device ordering)",
+        "info": "",
+        "x": 300,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "m_in",
+        "type": "mqtt in",
+        "z": "t2",
+        "name": "Subscribe pks/+/+/+ (QoS 1)",
+        "topic": "pks/+/+/+",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "cfg_mqtt",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 100,
+        "wires": [
+            [
+                "f_val"
+            ]
+        ]
+    },
+    {
+        "id": "f_val",
+        "type": "function",
+        "z": "t2",
+        "name": "Validate + add key",
+        "func": "// FLOW 2 - Validate every MQTT message before it enters Kafka.\n// Output 1: valid message -> Kafka topic \"sensor-raw\", partition key = device_id\n// Output 2: rejected message -> Kafka topic \"sensor-dlq\" (dead-letter queue) with the reason\nconst BOUNDS = { temperature: [-50, 400], pressure: [0, 20], weight: [0, 10000], level: [0, 100] };\nconst parts = String(msg.topic).split('/');\n\nconst reject = (reason) => [null, {\n  topic: 'sensor-dlq',\n  key: parts[2] || 'unknown',\n  payload: JSON.stringify({\n    reason: reason,\n    mqtt_topic: msg.topic,\n    raw: String(msg.payload).slice(0, 500),\n    rejected_at: new Date().toISOString()\n  })\n}];\n\nif (parts.length !== 4 || parts[0] !== 'pks') return reject('unexpected topic structure');\nconst loc = parts[1], dev = parts[2], type = parts[3];\n\nlet d;\ntry { d = JSON.parse(String(msg.payload)); } catch (e) { return reject('invalid JSON'); }\nif (!d || typeof d !== 'object' || Array.isArray(d)) return reject('payload is not a JSON object');\nif (d.device_id !== dev) return reject('device_id does not match topic');\nif (typeof d.value !== 'number' || !isFinite(d.value)) return reject('value is not a finite number');\nif (typeof d.unit !== 'string' || d.unit === '') return reject('missing unit');\nconst ts = Date.parse(d.timestamp);\nif (isNaN(ts)) return reject('invalid timestamp');\nconst b = BOUNDS[type];\nif (!b) return reject('unknown sensor type');\nif (d.value < b[0] || d.value > b[1]) return reject('value outside physical bounds');\n\n// device presence is tracked on the MQTT side, so a stopped Kafka consumer is not mistaken for a dead device\nconst lastSeen = global.get('lastSeen') || {};\nlastSeen[dev] = { ts: Date.now(), value: d.value, unit: d.unit, type: type, location: loc };\nglobal.set('lastSeen', lastSeen);\n\nreturn [{\n  topic: 'sensor-raw',\n  key: dev,\n  payload: JSON.stringify({\n    device_id: dev, location: loc, sensor_type: type, value: d.value, unit: d.unit,\n    timestamp: new Date(ts).toISOString(), ingested_at: new Date().toISOString()\n  })\n}, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 430,
+        "y": 100,
+        "wires": [
+            [
+                "k_raw"
+            ],
+            [
+                "k_dlq",
+                "d_dlq"
+            ]
+        ]
+    },
+    {
+        "id": "k_raw",
+        "type": "kafkajs-producer",
+        "z": "t2",
+        "name": "Kafka producer: sensor-raw",
+        "client": "cfg_kafka",
+        "topic": "",
+        "advancedoptions": false,
+        "acknowledge": "all",
+        "partition": null,
+        "headeritems": {},
+        "key": null,
+        "responsetimeout": 30000,
+        "transactiontimeout": 60000,
+        "metadatamaxage": 300000,
+        "allowautotopiccreation": false,
+        "x": 700,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "k_dlq",
+        "type": "kafkajs-producer",
+        "z": "t2",
+        "name": "Kafka producer: sensor-dlq",
+        "client": "cfg_kafka",
+        "topic": "",
+        "advancedoptions": false,
+        "acknowledge": "all",
+        "partition": null,
+        "headeritems": {},
+        "key": null,
+        "responsetimeout": 30000,
+        "transactiontimeout": 60000,
+        "metadatamaxage": 300000,
+        "allowautotopiccreation": false,
+        "x": 700,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "d_dlq",
+        "type": "debug",
+        "z": "t2",
+        "name": "Rejected messages",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 680,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "c3",
+        "type": "comment",
+        "z": "t3",
+        "name": "Consumer group iot-sink. Offsets are committed by Kafka, so a stopped consumer catches up on restart",
+        "info": "",
+        "x": 400,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "k_cons",
+        "type": "kafkajs-consumer",
+        "z": "t3",
+        "name": "Kafka consumer: sensor-raw (group iot-sink)",
+        "client": "cfg_kafka",
+        "groupid": "iot-sink",
+        "topic": "sensor-raw",
+        "advancedoptions": true,
+        "autocommitinterval": 5000,
+        "autocommitthreshold": 100,
+        "sessiontimeout": 30000,
+        "rebalancetimeout": 60000,
+        "heartbeatinterval": 3000,
+        "metadatamaxage": 300000,
+        "maxbytesperpartition": 1048576,
+        "minbytes": 1,
+        "maxbytes": 10485760,
+        "maxwaittimeinms": 5000,
+        "frombeginning": true,
+        "clearoffsets": false,
+        "allowautotopiccreation": false,
+        "x": 220,
+        "y": 100,
+        "wires": [
+            [
+                "f_pt"
+            ]
+        ]
+    },
+    {
+        "id": "f_pt",
+        "type": "function",
+        "z": "t3",
+        "name": "Build InfluxDB point (event time)",
+        "func": "// FLOW 3 - Turn a Kafka record into an InfluxDB point.\n// The sensor's own timestamp is used as the point time, so late (replayed) records land at the\n// right place on the time axis and a re-delivered record overwrites itself (idempotent write).\n// Output 1: InfluxDB point.  Output 2: reading for rules and dashboard.\nconst rec = msg.payload || {};\nlet r;\ntry { r = JSON.parse(rec.value); } catch (e) {\n  node.warn('Skipping unparsable Kafka record at offset ' + rec.offset);\n  return null;\n}\nconst time = Date.parse(r.timestamp);\nif (isNaN(time) || typeof r.value !== 'number') {\n  node.warn('Skipping malformed Kafka record at offset ' + rec.offset);\n  return null;\n}\nconst point = {\n  payload: [\n    { value: r.value, time: time },\n    { device_id: r.device_id, location: r.location, sensor_type: r.sensor_type, unit: r.unit }\n  ],\n  precision: 'ms'\n};\nconst live = { payload: r, kafka: { partition: msg.partition, offset: rec.offset } };\nreturn [point, live];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 100,
+        "wires": [
+            [
+                "w_raw"
+            ],
+            [
+                "lo_readings"
+            ]
+        ]
+    },
+    {
+        "id": "w_raw",
+        "type": "influxdb out",
+        "z": "t3",
+        "influxdb": "cfg_influx",
+        "name": "InfluxDB: sensor_reading (raw_7d)",
+        "measurement": "sensor_reading",
+        "precision": "",
+        "retentionPolicy": "raw_7d",
+        "database": "database",
+        "precisionV18FluxV20": "ms",
+        "retentionPolicyV18Flux": "",
+        "org": "organisation",
+        "bucket": "bucket",
+        "x": 820,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "lo_readings",
+        "type": "link out",
+        "z": "t3",
+        "name": "readings",
+        "mode": "link",
+        "links": [
+            "li_rules",
+            "li_ui1",
+            "li_ui2"
+        ],
+        "x": 760,
+        "y": 150,
+        "wires": []
+    },
+    {
+        "id": "c4",
+        "type": "comment",
+        "z": "t4",
+        "name": "Rules with hysteresis (RAISED / CLEARED). Auto commands only on fresh data and only in AUTO mode",
+        "info": "",
+        "x": 400,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "li_rules",
+        "type": "link in",
+        "z": "t4",
+        "name": "readings",
+        "links": [
+            "lo_readings"
+        ],
+        "x": 120,
+        "y": 100,
+        "wires": [
+            [
+                "f_rules"
+            ]
+        ]
+    },
+    {
+        "id": "f_rules",
+        "type": "function",
+        "z": "t4",
+        "name": "Evaluate rules",
+        "func": "// FLOW 4 - Threshold rules, alert events and automatic control.\n// Input : one sensor reading (from Kafka). Outputs: [alert points for InfluxDB, alert events for the dashboard, MQTT commands]\n// Alerts are state based (RAISED / CLEARED, with hysteresis) so one fault creates two events, not one per reading.\nconst RULES = [\n  { id: 'R1_TEMP_HIGH',   type: 'temperature', raise: v => v > 135,  clear: v => v <= 133,  severity: 'critical', threshold: 135,\n    text: 'Sterilizer temperature above 135 C',\n    act: { actuator: 'steam-valve-01', state: 'CLOSED', setpoint: 0 } },\n  { id: 'R2_PRESS_HIGH',  type: 'pressure',    raise: v => v > 3.0,  clear: v => v <= 2.95, severity: 'critical', threshold: 3.0,\n    text: 'Sterilizer pressure above 3.0 bar',\n    act: { actuator: 'steam-valve-01', state: 'CLOSED', setpoint: 0 } },\n  { id: 'R3_PRESS_LOW',   type: 'pressure',    raise: v => v < 2.5,  clear: v => v >= 2.55, severity: 'warning',  threshold: 2.5,\n    text: 'Sterilizer pressure below 2.5 bar' },\n  { id: 'R4_LEVEL_HIGH',  type: 'level',       raise: v => v > 90,   clear: v => v <= 85,   severity: 'warning',  threshold: 90,\n    text: 'CPO tank level above 90 %',\n    act: { actuator: 'cpo-pump-01', state: 'ON' }, actClear: { actuator: 'cpo-pump-01', state: 'OFF' } },\n  { id: 'R5_LEVEL_LOW',   type: 'level',       raise: v => v < 40,   clear: v => v >= 45,   severity: 'warning',  threshold: 40,\n    text: 'CPO tank level below 40 %',\n    act: { actuator: 'cpo-pump-01', state: 'OFF' } },\n  { id: 'R6_WEIGHT_OVER', type: 'weight',      raise: v => v > 3000, clear: v => v <= 2900, severity: 'warning',  threshold: 3000,\n    text: 'Conveyor load above 3000 kg' }\n];\n\nconst r = msg.payload;\nif (!r || typeof r.value !== 'number') return null;\n\nconst mode = global.get('mode') || 'auto';\nconst state = global.get('ruleState') || {};\nconst act = global.get('act') || {};\nconst ts = Date.parse(r.timestamp) || Date.now();\nconst fresh = (Date.now() - ts) < 15000;        // never actuate on stale (back-filled) data\n\nconst alertsInflux = [], alertsUi = [], cmds = [];\nconst queued = {};\n\nconst activeCount = (ruleId) => Object.keys(state).filter(k => k.endsWith('|' + ruleId)).length;\nconst queueCommand = (a, ruleId) => {\n  const cur = act[a.actuator];\n  const sig = a.actuator + ':' + a.state;\n  if ((cur && cur.state === a.state) || queued[sig]) return;     // already in that state\n  queued[sig] = true;\n  const body = { state: a.state, source: 'auto', reason: ruleId, timestamp: new Date().toISOString() };\n  if (a.setpoint !== undefined) body.setpoint = a.setpoint;\n  cmds.push({ topic: 'pks/cmd/' + a.actuator, qos: 1, retain: false, payload: JSON.stringify(body) });\n};\nconst emit = (rule, st) => {\n  alertsInflux.push({\n    payload: [\n      { value: r.value, threshold: rule.threshold, message: rule.text, time: ts },\n      { rule: rule.id, severity: rule.severity, state: st, device_id: r.device_id, location: r.location, sensor_type: r.sensor_type }\n    ],\n    precision: 'ms'\n  });\n  alertsUi.push({ payload: {\n    ts: ts, rule: rule.id, severity: rule.severity, state: st, device_id: r.device_id,\n    location: r.location, sensor_type: r.sensor_type, value: r.value, threshold: rule.threshold, message: rule.text\n  } });\n};\n\nfor (const rule of RULES) {\n  if (rule.type !== r.sensor_type) continue;\n  const key = r.device_id + '|' + rule.id;\n  const raised = !!state[key];\n  if (!raised && rule.raise(r.value)) {\n    state[key] = true;\n    emit(rule, 'RAISED');\n    if (rule.act && mode === 'auto' && fresh) queueCommand(rule.act, rule.id);\n  } else if (raised && rule.clear(r.value)) {\n    delete state[key];\n    emit(rule, 'CLEARED');\n    if (rule.actClear && mode === 'auto' && fresh && activeCount(rule.id) === 0) queueCommand(rule.actClear, rule.id);\n  }\n}\nglobal.set('ruleState', state);\nreturn [alertsInflux, alertsUi, cmds];\n",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 330,
+        "y": 100,
+        "wires": [
+            [
+                "w_alert"
+            ],
+            [
+                "lo_alerts"
+            ],
+            [
+                "m_cmd"
+            ]
+        ]
+    },
+    {
+        "id": "w_alert",
+        "type": "influxdb out",
+        "z": "t4",
+        "influxdb": "cfg_influx",
+        "name": "InfluxDB: alert_event (events_365d)",
+        "measurement": "alert_event",
+        "precision": "",
+        "retentionPolicy": "events_365d",
+        "database": "database",
+        "precisionV18FluxV20": "ms",
+        "retentionPolicyV18Flux": "",
+        "org": "organisation",
+        "bucket": "bucket",
+        "x": 640,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "lo_alerts",
+        "type": "link out",
+        "z": "t4",
+        "name": "alerts",
+        "mode": "link",
+        "links": [
+            "li_alerts"
+        ],
+        "x": 600,
+        "y": 130,
+        "wires": []
+    },
+    {
+        "id": "m_cmd",
+        "type": "mqtt out",
+        "z": "t4",
+        "name": "Publish command pks/cmd/# (QoS 1)",
+        "topic": "",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "cfg_mqtt",
+        "x": 640,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "c4b",
+        "type": "comment",
+        "z": "t4",
+        "name": "Device presence: no valid MQTT data for 10 s means OFFLINE",
+        "info": "",
+        "x": 300,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "i_pres",
+        "type": "inject",
+        "z": "t4",
+        "name": "every 2 s",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "2",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "str",
+        "x": 120,
+        "y": 320,
+        "wires": [
+            [
+                "f_pres"
+            ]
+        ]
+    },
+    {
+        "id": "f_pres",
+        "type": "function",
+        "z": "t4",
+        "name": "Presence check",
+        "func": "// FLOW 4 - Device presence (online / offline). Runs every 2 s.\n// A device is OFFLINE when no valid MQTT message arrived for more than 10 s.\n// Outputs: [status table, alert points for InfluxDB, alert events for the dashboard]\nconst DEVICES = [\n  { id: 'temp-01',  type: 'temperature', loc: 'sterilizer-1', unit: 'C'   },\n  { id: 'temp-02',  type: 'temperature', loc: 'sterilizer-2', unit: 'C'   },\n  { id: 'press-01', type: 'pressure',    loc: 'sterilizer-1', unit: 'bar' },\n  { id: 'press-02', type: 'pressure',    loc: 'sterilizer-2', unit: 'bar' },\n  { id: 'wgt-01',   type: 'weight',      loc: 'conveyor-1',   unit: 'kg'  },\n  { id: 'wgt-02',   type: 'weight',      loc: 'conveyor-2',   unit: 'kg'  },\n  { id: 'lvl-01',   type: 'level',       loc: 'cpo-tank-1',   unit: '%'   },\n  { id: 'lvl-02',   type: 'level',       loc: 'cpo-tank-2',   unit: '%'   }\n];\nconst STALE_MS = 10000;\nconst seen = global.get('lastSeen') || {};\nconst prev = global.get('presenceState') || {};\nconst now = Date.now();\nconst rows = [], inf = [], ui = [];\n\nfor (const d of DEVICES) {\n  const s = seen[d.id];\n  const age = s ? now - s.ts : null;\n  const online = !!s && age <= STALE_MS;\n  rows.push({\n    Device: d.id, Sensor: d.type, Location: d.loc,\n    'Last value': s ? s.value : '-', Unit: d.unit,\n    Status: s ? (online ? 'ONLINE' : 'OFFLINE') : 'NO DATA',\n    'Last seen (s ago)': s ? Math.round(age / 1000) : '-'\n  });\n  if (!s) continue;\n  if (prev[d.id] !== undefined && prev[d.id] !== online) {\n    const st = online ? 'CLEARED' : 'RAISED';\n    const text = online ? ('Device ' + d.id + ' is back online') : ('Device ' + d.id + ' stopped sending data (no data for more than 10 s)');\n    const ageS = Math.round(age / 1000);\n    inf.push({\n      payload: [\n        { value: ageS, threshold: STALE_MS / 1000, message: text, time: now },\n        { rule: 'R7_DEVICE_OFFLINE', severity: 'warning', state: st, device_id: d.id, location: d.loc, sensor_type: d.type }\n      ],\n      precision: 'ms'\n    });\n    ui.push({ payload: {\n      ts: now, rule: 'R7_DEVICE_OFFLINE', severity: 'warning', state: st, device_id: d.id,\n      location: d.loc, sensor_type: d.type, value: ageS, threshold: STALE_MS / 1000, message: text\n    } });\n  }\n  prev[d.id] = online;\n}\nglobal.set('presenceState', prev);\nreturn [{ payload: rows }, inf, ui];\n",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 330,
+        "y": 320,
+        "wires": [
+            [
+                "lo_presence"
+            ],
+            [
+                "w_alert"
+            ],
+            [
+                "lo_alerts"
+            ]
+        ]
+    },
+    {
+        "id": "lo_presence",
+        "type": "link out",
+        "z": "t4",
+        "name": "presence",
+        "mode": "link",
+        "links": [
+            "li_presence"
+        ],
+        "x": 580,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "c5",
+        "type": "comment",
+        "z": "t5",
+        "name": "Virtual actuators: steam-valve-01 (OPEN/CLOSED + setpoint) and cpo-pump-01 (ON/OFF)",
+        "info": "",
+        "x": 380,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "m_cmd_in",
+        "type": "mqtt in",
+        "z": "t5",
+        "name": "Subscribe pks/cmd/+ (QoS 1)",
+        "topic": "pks/cmd/+",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "cfg_mqtt",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 100,
+        "wires": [
+            [
+                "f_act"
+            ]
+        ]
+    },
+    {
+        "id": "f_act",
+        "type": "function",
+        "z": "t5",
+        "name": "Actuator state machine",
+        "func": "// FLOW 5 - Virtual actuators. Input: MQTT command on pks/cmd/<actuator_id>.\n// Command JSON: { \"state\": \"OPEN|CLOSED|ON|OFF\", \"setpoint\": 0-100 (valve only), \"source\": \"manual|auto\", \"reason\": \"...\" }\n// Outputs: [retained status message (MQTT), actuator event (InfluxDB)]\nconst ACT = {\n  'steam-valve-01': { type: 'valve', states: ['OPEN', 'CLOSED'] },\n  'cpo-pump-01':    { type: 'pump',  states: ['ON', 'OFF'] }\n};\nconst id = String(msg.topic).split('/')[2];\nconst def = ACT[id];\nif (!def) { node.warn('Command for unknown actuator: ' + id); return null; }\n\nlet c;\ntry { c = JSON.parse(String(msg.payload)); } catch (e) { node.warn('Invalid command JSON for ' + id); return null; }\nif (!c || typeof c !== 'object') { node.warn('Invalid command for ' + id); return null; }\n\nconst act = global.get('act') || {};\nconst cur = act[id] || (def.type === 'valve' ? { state: 'OPEN', setpoint: 100 } : { state: 'OFF' });\nlet state = c.state !== undefined ? String(c.state).toUpperCase() : cur.state;\nlet setpoint = c.setpoint !== undefined ? Number(c.setpoint) : cur.setpoint;\n\nif (def.type === 'valve') {\n  if (c.setpoint !== undefined && c.state === undefined) state = setpoint > 0 ? 'OPEN' : 'CLOSED';\n  if (!def.states.includes(state)) { node.warn('Invalid state for ' + id + ': ' + c.state); return null; }\n  if (!isFinite(setpoint) || setpoint < 0 || setpoint > 100) { node.warn('Invalid setpoint for ' + id); return null; }\n  if (state === 'CLOSED') setpoint = 0;\n  if (state === 'OPEN' && setpoint === 0) setpoint = 100;\n} else {\n  if (!def.states.includes(state)) { node.warn('Invalid state for ' + id + ': ' + c.state); return null; }\n  setpoint = undefined;\n}\n\nconst source = c.source || 'manual';\nconst reason = c.reason || '';\nconst now = Date.now();\nact[id] = { state: state, setpoint: setpoint, source: source, reason: reason, since: now };\nglobal.set('act', act);\n\nconst status = { actuator_id: id, state: state, source: source, reason: reason, timestamp: new Date(now).toISOString() };\nif (setpoint !== undefined) status.setpoint = setpoint;\n\nconst fields = { state: state, reason: reason, time: now };\nif (setpoint !== undefined) fields.setpoint = setpoint;\n\nreturn [\n  { topic: 'pks/status/' + id, qos: 1, retain: true, payload: JSON.stringify(status) },\n  { payload: [fields, { actuator_id: id, source: source }], precision: 'ms' }\n];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 100,
+        "wires": [
+            [
+                "m_status",
+                "d_status"
+            ],
+            [
+                "w_act"
+            ]
+        ]
+    },
+    {
+        "id": "m_status",
+        "type": "mqtt out",
+        "z": "t5",
+        "name": "Publish pks/status/# (retained, QoS 1)",
+        "topic": "",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "cfg_mqtt",
+        "x": 740,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "d_status",
+        "type": "debug",
+        "z": "t5",
+        "name": "Status",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 700,
+        "y": 130,
+        "wires": []
+    },
+    {
+        "id": "w_act",
+        "type": "influxdb out",
+        "z": "t5",
+        "influxdb": "cfg_influx",
+        "name": "InfluxDB: actuator_event (events_365d)",
+        "measurement": "actuator_event",
+        "precision": "",
+        "retentionPolicy": "events_365d",
+        "database": "database",
+        "precisionV18FluxV20": "ms",
+        "retentionPolicyV18Flux": "",
+        "org": "organisation",
+        "bucket": "bucket",
+        "x": 740,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "c5b",
+        "type": "comment",
+        "z": "t5",
+        "name": "Initial state at start-up (valve open, pump off)",
+        "info": "",
+        "x": 250,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "i_init_v",
+        "type": "inject",
+        "z": "t5",
+        "name": "init valve",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "4",
+        "topic": "pks/cmd/steam-valve-01",
+        "payload": "{\"state\":\"OPEN\",\"setpoint\":100,\"source\":\"init\",\"reason\":\"startup\"}",
+        "payloadType": "str",
+        "x": 130,
+        "y": 310,
+        "wires": [
+            [
+                "f_act"
+            ]
+        ]
+    },
+    {
+        "id": "i_init_p",
+        "type": "inject",
+        "z": "t5",
+        "name": "init pump",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "4",
+        "topic": "pks/cmd/cpo-pump-01",
+        "payload": "{\"state\":\"OFF\",\"source\":\"init\",\"reason\":\"startup\"}",
+        "payloadType": "str",
+        "x": 130,
+        "y": 360,
+        "wires": [
+            [
+                "f_act"
+            ]
+        ]
+    },
+    {
+        "id": "c6",
+        "type": "comment",
+        "z": "t6",
+        "name": "Dashboard: gauges, trends, device status, alerts, manual control, history",
+        "info": "",
+        "x": 300,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "li_ui1",
+        "type": "link in",
+        "z": "t6",
+        "name": "readings",
+        "links": [
+            "lo_readings"
+        ],
+        "x": 100,
+        "y": 100,
+        "wires": [
+            [
+                "f_gauges"
+            ]
+        ]
+    },
+    {
+        "id": "f_gauges",
+        "type": "function",
+        "z": "t6",
+        "name": "Route to gauges",
+        "func": "// FLOW 6 - Route a reading to the gauge of its device (8 outputs, one per device).\nconst IDS = ['temp-01', 'temp-02', 'press-01', 'press-02', 'wgt-01', 'wgt-02', 'lvl-01', 'lvl-02'];\nconst r = msg.payload;\nconst i = IDS.indexOf(r && r.device_id);\nif (i < 0) return null;\nconst out = new Array(IDS.length).fill(null);\nout[i] = { payload: r.value, topic: r.device_id };\nreturn out;\n",
+        "outputs": 8,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 290,
+        "y": 100,
+        "wires": [
+            [
+                "g_temp-01"
+            ],
+            [
+                "g_temp-02"
+            ],
+            [
+                "g_press-01"
+            ],
+            [
+                "g_press-02"
+            ],
+            [
+                "g_wgt-01"
+            ],
+            [
+                "g_wgt-02"
+            ],
+            [
+                "g_lvl-01"
+            ],
+            [
+                "g_lvl-02"
+            ]
+        ]
+    },
+    {
+        "id": "g_temp-01",
+        "type": "ui-gauge",
+        "z": "t6",
+        "name": "Temp 01 - Sterilizer 1",
+        "group": "g_live",
+        "order": 1,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Temp 01 - Sterilizer 1",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "°C",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#f2c037",
+                "from": 100
+            },
+            {
+                "color": "#5cd65c",
+                "from": 120
+            },
+            {
+                "color": "#ea5353",
+                "from": 135
+            }
+        ],
+        "min": 100,
+        "max": 150,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 560,
+        "y": 70,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "g_temp-02",
+        "type": "ui-gauge",
+        "z": "t6",
+        "name": "Temp 02 - Sterilizer 2",
+        "group": "g_live",
+        "order": 2,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Temp 02 - Sterilizer 2",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "°C",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#f2c037",
+                "from": 100
+            },
+            {
+                "color": "#5cd65c",
+                "from": 120
+            },
+            {
+                "color": "#ea5353",
+                "from": 135
+            }
+        ],
+        "min": 100,
+        "max": 150,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 560,
+        "y": 120,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "g_press-01",
+        "type": "ui-gauge",
+        "z": "t6",
+        "name": "Pressure 01 - Sterilizer 1",
+        "group": "g_live",
+        "order": 3,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Pressure 01 - Sterilizer 1",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "bar",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#f2c037",
+                "from": 2
+            },
+            {
+                "color": "#5cd65c",
+                "from": 2.5
+            },
+            {
+                "color": "#ea5353",
+                "from": 3
+            }
+        ],
+        "min": 2,
+        "max": 3.6,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 560,
+        "y": 170,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "g_press-02",
+        "type": "ui-gauge",
+        "z": "t6",
+        "name": "Pressure 02 - Sterilizer 2",
+        "group": "g_live",
+        "order": 4,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Pressure 02 - Sterilizer 2",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "bar",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#f2c037",
+                "from": 2
+            },
+            {
+                "color": "#5cd65c",
+                "from": 2.5
+            },
+            {
+                "color": "#ea5353",
+                "from": 3
+            }
+        ],
+        "min": 2,
+        "max": 3.6,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 560,
+        "y": 220,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "g_wgt-01",
+        "type": "ui-gauge",
+        "z": "t6",
+        "name": "FFB weight 01 - Conveyor 1",
+        "group": "g_live",
+        "order": 5,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "FFB weight 01 - Conveyor 1",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "kg",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#5cd65c",
+                "from": 0
+            },
+            {
+                "color": "#ea5353",
+                "from": 3000
+            }
+        ],
+        "min": 0,
+        "max": 3600,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 560,
+        "y": 270,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "g_wgt-02",
+        "type": "ui-gauge",
+        "z": "t6",
+        "name": "FFB weight 02 - Conveyor 2",
+        "group": "g_live",
+        "order": 6,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "FFB weight 02 - Conveyor 2",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "kg",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#5cd65c",
+                "from": 0
+            },
+            {
+                "color": "#ea5353",
+                "from": 3000
+            }
+        ],
+        "min": 0,
+        "max": 3600,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 560,
+        "y": 320,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "g_lvl-01",
+        "type": "ui-gauge",
+        "z": "t6",
+        "name": "CPO level 01 - Tank 1",
+        "group": "g_live",
+        "order": 7,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "CPO level 01 - Tank 1",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "%",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#ea5353",
+                "from": 0
+            },
+            {
+                "color": "#5cd65c",
+                "from": 40
+            },
+            {
+                "color": "#f2c037",
+                "from": 90
+            }
+        ],
+        "min": 0,
+        "max": 100,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 560,
+        "y": 370,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "g_lvl-02",
+        "type": "ui-gauge",
+        "z": "t6",
+        "name": "CPO level 02 - Tank 2",
+        "group": "g_live",
+        "order": 8,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "CPO level 02 - Tank 2",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "%",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#ea5353",
+                "from": 0
+            },
+            {
+                "color": "#5cd65c",
+                "from": 40
+            },
+            {
+                "color": "#f2c037",
+                "from": 90
+            }
+        ],
+        "min": 0,
+        "max": 100,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 560,
+        "y": 420,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "li_ui2",
+        "type": "link in",
+        "z": "t6",
+        "name": "readings",
+        "links": [
+            "lo_readings"
+        ],
+        "x": 100,
+        "y": 520,
+        "wires": [
+            [
+                "f_charts"
+            ]
+        ]
+    },
+    {
+        "id": "f_charts",
+        "type": "function",
+        "z": "t6",
+        "name": "Route to charts",
+        "func": "// FLOW 6 - Route a reading to the trend chart of its sensor type (4 outputs). Series name = device_id.\nconst TYPES = ['temperature', 'pressure', 'weight', 'level'];\nconst r = msg.payload;\nconst i = TYPES.indexOf(r && r.sensor_type);\nif (i < 0) return null;\nconst out = new Array(TYPES.length).fill(null);\nout[i] = { topic: r.device_id, payload: r.value };\nreturn out;\n",
+        "outputs": 4,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 290,
+        "y": 520,
+        "wires": [
+            [
+                "ch_temperature"
+            ],
+            [
+                "ch_pressure"
+            ],
+            [
+                "ch_weight"
+            ],
+            [
+                "ch_level"
+            ]
+        ]
+    },
+    {
+        "id": "ch_temperature",
+        "type": "ui-chart",
+        "z": "t6",
+        "group": "g_trend",
+        "name": "Temperature (°C)",
+        "label": "Temperature (°C)",
+        "order": 1,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "110",
+        "ymax": "150",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "false",
+        "pointRadius": 0,
+        "showLegend": true,
+        "removeOlder": "5",
+        "removeOlderUnit": "60",
+        "removeOlderPoints": "400",
+        "colors": [
+            "#0095FF",
+            "#FF7F0E",
+            "#2CA02C",
+            "#A347E1",
+            "#D62728",
+            "#FF9896",
+            "#9467BD",
+            "#C5B0D5"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 5,
+        "className": "",
+        "interpolation": "linear",
+        "x": 560,
+        "y": 500,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ch_pressure",
+        "type": "ui-chart",
+        "z": "t6",
+        "group": "g_trend",
+        "name": "Pressure (bar)",
+        "label": "Pressure (bar)",
+        "order": 2,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "2.0",
+        "ymax": "3.6",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "false",
+        "pointRadius": 0,
+        "showLegend": true,
+        "removeOlder": "5",
+        "removeOlderUnit": "60",
+        "removeOlderPoints": "400",
+        "colors": [
+            "#0095FF",
+            "#FF7F0E",
+            "#2CA02C",
+            "#A347E1",
+            "#D62728",
+            "#FF9896",
+            "#9467BD",
+            "#C5B0D5"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 5,
+        "className": "",
+        "interpolation": "linear",
+        "x": 560,
+        "y": 550,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ch_weight",
+        "type": "ui-chart",
+        "z": "t6",
+        "group": "g_trend",
+        "name": "FFB weight (kg)",
+        "label": "FFB weight (kg)",
+        "order": 3,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "0",
+        "ymax": "3600",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "false",
+        "pointRadius": 0,
+        "showLegend": true,
+        "removeOlder": "5",
+        "removeOlderUnit": "60",
+        "removeOlderPoints": "400",
+        "colors": [
+            "#0095FF",
+            "#FF7F0E",
+            "#2CA02C",
+            "#A347E1",
+            "#D62728",
+            "#FF9896",
+            "#9467BD",
+            "#C5B0D5"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 5,
+        "className": "",
+        "interpolation": "linear",
+        "x": 560,
+        "y": 600,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ch_level",
+        "type": "ui-chart",
+        "z": "t6",
+        "group": "g_trend",
+        "name": "CPO level (%)",
+        "label": "CPO level (%)",
+        "order": 4,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "0",
+        "ymax": "100",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "false",
+        "pointRadius": 0,
+        "showLegend": true,
+        "removeOlder": "5",
+        "removeOlderUnit": "60",
+        "removeOlderPoints": "400",
+        "colors": [
+            "#0095FF",
+            "#FF7F0E",
+            "#2CA02C",
+            "#A347E1",
+            "#D62728",
+            "#FF9896",
+            "#9467BD",
+            "#C5B0D5"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 5,
+        "className": "",
+        "interpolation": "linear",
+        "x": 560,
+        "y": 650,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "li_presence",
+        "type": "link in",
+        "z": "t6",
+        "name": "presence",
+        "links": [
+            "lo_presence"
+        ],
+        "x": 100,
+        "y": 760,
+        "wires": [
+            [
+                "t_status"
+            ]
+        ]
+    },
+    {
+        "id": "t_status",
+        "type": "ui-table",
+        "z": "t6",
+        "group": "g_status",
+        "name": "Devices",
+        "label": "Devices",
+        "order": 1,
+        "width": "6",
+        "height": "7",
+        "maxrows": 0,
+        "passthru": false,
+        "autocols": true,
+        "showSearch": false,
+        "deselect": true,
+        "selectionType": "none",
+        "columns": [],
+        "mobileBreakpoint": "sm",
+        "mobileBreakpointType": "defaults",
+        "action": "replace",
+        "className": "",
+        "x": 330,
+        "y": 760,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "li_alerts",
+        "type": "link in",
+        "z": "t6",
+        "name": "alerts",
+        "links": [
+            "lo_alerts"
+        ],
+        "x": 100,
+        "y": 820,
+        "wires": [
+            [
+                "f_alist"
+            ]
+        ]
+    },
+    {
+        "id": "f_alist",
+        "type": "function",
+        "z": "t6",
+        "name": "Keep last 15 alerts",
+        "func": "// FLOW 6 - Keep the 15 most recent alert events and publish them as a table.\nconst ev = msg.payload;\nlet list = global.get('alertList') || [];\nlist.unshift({\n  Time: new Date(ev.ts).toTimeString().slice(0, 8),\n  Severity: String(ev.severity).toUpperCase(),\n  State: ev.state,\n  Rule: ev.rule,\n  Device: ev.device_id,\n  Value: Math.round(Number(ev.value) * 100) / 100,\n  Message: ev.message\n});\nlist = list.slice(0, 15);\nglobal.set('alertList', list);\nreturn { payload: list };\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 320,
+        "y": 820,
+        "wires": [
+            [
+                "t_alerts"
+            ]
+        ]
+    },
+    {
+        "id": "t_alerts",
+        "type": "ui-table",
+        "z": "t6",
+        "group": "g_alerts",
+        "name": "Alerts (newest first)",
+        "label": "Alerts (newest first)",
+        "order": 1,
+        "width": "6",
+        "height": "7",
+        "maxrows": 0,
+        "passthru": false,
+        "autocols": true,
+        "showSearch": false,
+        "deselect": true,
+        "selectionType": "none",
+        "columns": [],
+        "mobileBreakpoint": "sm",
+        "mobileBreakpointType": "defaults",
+        "action": "replace",
+        "className": "",
+        "x": 560,
+        "y": 820,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "c6b",
+        "type": "comment",
+        "z": "t6",
+        "name": "Control: AUTO mode lets the rules drive the actuators; MANUAL mode accepts operator commands over MQTT",
+        "info": "",
+        "x": 420,
+        "y": 900,
+        "wires": []
+    },
+    {
+        "id": "sw_mode",
+        "type": "ui-switch",
+        "z": "t6",
+        "name": "Control mode (on = AUTO, off = MANUAL)",
+        "label": "Control mode (on = AUTO, off = MANUAL)",
+        "group": "g_ctrl",
+        "order": 1,
+        "width": "6",
+        "height": "1",
+        "passthru": false,
+        "decouple": false,
+        "topic": "mode",
+        "topicType": "str",
+        "style": "",
+        "className": "",
+        "layout": "row-spread",
+        "clickableArea": "switch",
+        "onvalue": "auto",
+        "onvalueType": "str",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "manual",
+        "offvalueType": "str",
+        "officon": "",
+        "offcolor": "",
+        "x": 200,
+        "y": 950,
+        "wires": [
+            [
+                "f_mode"
+            ]
+        ]
+    },
+    {
+        "id": "f_mode",
+        "type": "function",
+        "z": "t6",
+        "name": "Set control mode",
+        "func": "// FLOW 6 - Control mode switch: \"auto\" lets the rules drive the actuators, \"manual\" lets the operator do it.\nconst m = msg.payload === 'manual' ? 'manual' : 'auto';\nglobal.set('mode', m);\nreturn { payload: 'Control mode: ' + m.toUpperCase() };\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 440,
+        "y": 950,
+        "wires": [
+            [
+                "t_mode"
+            ]
+        ]
+    },
+    {
+        "id": "t_mode",
+        "type": "ui-text",
+        "z": "t6",
+        "group": "g_ctrl",
+        "order": 2,
+        "width": "6",
+        "height": "1",
+        "name": "Mode",
+        "label": "Mode",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 660,
+        "y": 950,
+        "wires": []
+    },
+    {
+        "id": "sw_valve",
+        "type": "ui-switch",
+        "z": "t6",
+        "name": "Steam valve (on = OPEN)",
+        "label": "Steam valve (on = OPEN)",
+        "group": "g_ctrl",
+        "order": 3,
+        "width": "6",
+        "height": "1",
+        "passthru": false,
+        "decouple": false,
+        "topic": "steam-valve-01:state",
+        "topicType": "str",
+        "style": "",
+        "className": "",
+        "layout": "row-spread",
+        "clickableArea": "switch",
+        "onvalue": "OPEN",
+        "onvalueType": "str",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "CLOSED",
+        "offvalueType": "str",
+        "officon": "",
+        "offcolor": "",
+        "x": 200,
+        "y": 1000,
+        "wires": [
+            [
+                "f_gate"
+            ]
+        ]
+    },
+    {
+        "id": "sl_valve",
+        "type": "ui-slider",
+        "z": "t6",
+        "group": "g_ctrl",
+        "name": "Steam valve setpoint (%)",
+        "label": "Steam valve setpoint (%)",
+        "tooltip": "",
+        "order": 4,
+        "width": "6",
+        "height": "1",
+        "passthru": false,
+        "outs": "end",
+        "topic": "steam-valve-01:setpoint",
+        "topicType": "str",
+        "thumbLabel": true,
+        "showTicks": "always",
+        "min": 0,
+        "max": 100,
+        "step": 10,
+        "className": "",
+        "iconPrepend": "",
+        "iconAppend": "",
+        "color": "",
+        "colorTrack": "",
+        "colorThumb": "",
+        "showTextField": false,
+        "x": 200,
+        "y": 1050,
+        "wires": [
+            [
+                "f_gate"
+            ]
+        ]
+    },
+    {
+        "id": "sw_pump",
+        "type": "ui-switch",
+        "z": "t6",
+        "name": "CPO pump (on = ON)",
+        "label": "CPO pump (on = ON)",
+        "group": "g_ctrl",
+        "order": 5,
+        "width": "6",
+        "height": "1",
+        "passthru": false,
+        "decouple": false,
+        "topic": "cpo-pump-01:state",
+        "topicType": "str",
+        "style": "",
+        "className": "",
+        "layout": "row-spread",
+        "clickableArea": "switch",
+        "onvalue": "ON",
+        "onvalueType": "str",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "OFF",
+        "offvalueType": "str",
+        "officon": "",
+        "offcolor": "",
+        "x": 200,
+        "y": 1100,
+        "wires": [
+            [
+                "f_gate"
+            ]
+        ]
+    },
+    {
+        "id": "f_gate",
+        "type": "function",
+        "z": "t6",
+        "name": "Manual command gate",
+        "func": "// FLOW 6 - Manual control gate. Dashboard widgets set msg.topic to \"<actuator_id>:<field>\" (field = state | setpoint).\n// Manual commands are only accepted in MANUAL mode. Outputs: [MQTT command, text for the dashboard]\nconst mode = global.get('mode') || 'auto';\nconst parts = String(msg.topic).split(':');\nconst actuator = parts[0], field = parts[1];\nif (mode !== 'manual') {\n  return [null, { payload: 'Ignored: control mode is AUTO. Switch to MANUAL first.' }];\n}\nconst cmd = { source: 'manual', reason: 'operator ' + field };\nif (field === 'state') cmd.state = msg.payload;\nelse if (field === 'setpoint') cmd.setpoint = Number(msg.payload);\nelse return [null, { payload: 'Ignored: unknown control ' + msg.topic }];\nreturn [\n  { topic: 'pks/cmd/' + actuator, qos: 1, retain: false, payload: JSON.stringify(cmd) },\n  { payload: 'Sent: ' + actuator + ' ' + field + ' = ' + msg.payload }\n];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 440,
+        "y": 1050,
+        "wires": [
+            [
+                "m_cmd_ui"
+            ],
+            [
+                "t_feedback"
+            ]
+        ]
+    },
+    {
+        "id": "m_cmd_ui",
+        "type": "mqtt out",
+        "z": "t6",
+        "name": "Publish pks/cmd/# (QoS 1)",
+        "topic": "",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "cfg_mqtt",
+        "x": 700,
+        "y": 1030,
+        "wires": []
+    },
+    {
+        "id": "t_feedback",
+        "type": "ui-text",
+        "z": "t6",
+        "group": "g_ctrl",
+        "order": 6,
+        "width": "6",
+        "height": "1",
+        "name": "Operator action",
+        "label": "Operator action",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 680,
+        "y": 1080,
+        "wires": []
+    },
+    {
+        "id": "m_status_in",
+        "type": "mqtt in",
+        "z": "t6",
+        "name": "Subscribe pks/status/+ (QoS 1)",
+        "topic": "pks/status/+",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "cfg_mqtt",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 1170,
+        "wires": [
+            [
+                "f_stat"
+            ]
+        ]
+    },
+    {
+        "id": "f_stat",
+        "type": "function",
+        "z": "t6",
+        "name": "Format actuator status",
+        "func": "// FLOW 6 - Show the retained actuator status messages (pks/status/<id>). Outputs: [valve text, pump text]\nlet s;\ntry { s = JSON.parse(String(msg.payload)); } catch (e) { return null; }\nif (!s || !s.actuator_id) return null;\nconst detail = ' | set by ' + s.source + (s.reason ? ' (' + s.reason + ')' : '');\nif (s.actuator_id === 'steam-valve-01') return [{ payload: s.state + ' ' + s.setpoint + ' %' + detail }, null];\nif (s.actuator_id === 'cpo-pump-01') return [null, { payload: s.state + detail }];\nreturn null;\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 440,
+        "y": 1170,
+        "wires": [
+            [
+                "t_valve"
+            ],
+            [
+                "t_pump"
+            ]
+        ]
+    },
+    {
+        "id": "t_valve",
+        "type": "ui-text",
+        "z": "t6",
+        "group": "g_ctrl",
+        "order": 7,
+        "width": "6",
+        "height": "1",
+        "name": "Steam valve status",
+        "label": "Steam valve status",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 690,
+        "y": 1150,
+        "wires": []
+    },
+    {
+        "id": "t_pump",
+        "type": "ui-text",
+        "z": "t6",
+        "group": "g_ctrl",
+        "order": 8,
+        "width": "6",
+        "height": "1",
+        "name": "CPO pump status",
+        "label": "CPO pump status",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 690,
+        "y": 1190,
+        "wires": []
+    },
+    {
+        "id": "i_mode",
+        "type": "inject",
+        "z": "t6",
+        "name": "start: AUTO",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "6",
+        "topic": "",
+        "payload": "auto",
+        "payloadType": "str",
+        "x": 120,
+        "y": 1260,
+        "wires": [
+            [
+                "sw_mode",
+                "f_mode"
+            ]
+        ]
+    },
+    {
+        "id": "i_valve",
+        "type": "inject",
+        "z": "t6",
+        "name": "start: valve OPEN",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "6",
+        "topic": "",
+        "payload": "OPEN",
+        "payloadType": "str",
+        "x": 130,
+        "y": 1310,
+        "wires": [
+            [
+                "sw_valve"
+            ]
+        ]
+    },
+    {
+        "id": "i_slide",
+        "type": "inject",
+        "z": "t6",
+        "name": "start: setpoint 100",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "6",
+        "topic": "",
+        "payload": "100",
+        "payloadType": "num",
+        "x": 140,
+        "y": 1360,
+        "wires": [
+            [
+                "sl_valve"
+            ]
+        ]
+    },
+    {
+        "id": "i_pump",
+        "type": "inject",
+        "z": "t6",
+        "name": "start: pump OFF",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "6",
+        "topic": "",
+        "payload": "OFF",
+        "payloadType": "str",
+        "x": 130,
+        "y": 1410,
+        "wires": [
+            [
+                "sw_pump"
+            ]
+        ]
+    },
+    {
+        "id": "c6c",
+        "type": "comment",
+        "z": "t6",
+        "name": "History: query of the downsampled measurement (continuous query cq_sensor_1m)",
+        "info": "",
+        "x": 350,
+        "y": 1480,
+        "wires": []
+    },
+    {
+        "id": "i_hist",
+        "type": "inject",
+        "z": "t6",
+        "name": "every 30 s",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "30",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "10",
+        "topic": "",
+        "payload": "",
+        "payloadType": "str",
+        "x": 120,
+        "y": 1530,
+        "wires": [
+            [
+                "q_hist"
+            ]
+        ]
+    },
+    {
+        "id": "q_hist",
+        "type": "influxdb in",
+        "z": "t6",
+        "influxdb": "cfg_influx",
+        "name": "Query 1-min aggregates",
+        "query": "SELECT * FROM \"pks\".\"agg_90d\".\"sensor_reading_1m\" ORDER BY time DESC LIMIT 16",
+        "rawOutput": false,
+        "precision": "",
+        "retentionPolicy": "",
+        "org": "organisation",
+        "x": 340,
+        "y": 1530,
+        "wires": [
+            [
+                "f_hist"
+            ]
+        ]
+    },
+    {
+        "id": "f_hist",
+        "type": "function",
+        "z": "t6",
+        "name": "Format rows",
+        "func": "// FLOW 6 - Format the InfluxDB query result (1-minute aggregates) for the dashboard table.\nconst rows = Array.isArray(msg.payload) ? msg.payload : [];\nconst r2 = (x) => (typeof x === 'number' ? Math.round(x * 100) / 100 : x);\nmsg.payload = rows.map(r => ({\n  Minute: (r.time && r.time.toISOString ? r.time.toISOString() : String(r.time)).slice(11, 19) + ' UTC',\n  Device: r.device_id,\n  Sensor: r.sensor_type,\n  Mean: r2(r.mean_value),\n  Min: r2(r.min_value),\n  Max: r2(r.max_value),\n  Samples: r.n,\n  Unit: r.unit\n}));\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 560,
+        "y": 1530,
+        "wires": [
+            [
+                "t_hist"
+            ]
+        ]
+    },
+    {
+        "id": "t_hist",
+        "type": "ui-table",
+        "z": "t6",
+        "group": "g_hist",
+        "name": "Downsampled data (mean / min / max per minute)",
+        "label": "Downsampled data (mean / min / max per minute)",
+        "order": 1,
+        "width": "12",
+        "height": "8",
+        "maxrows": 0,
+        "passthru": false,
+        "autocols": true,
+        "showSearch": false,
+        "deselect": true,
+        "selectionType": "none",
+        "columns": [],
+        "mobileBreakpoint": "sm",
+        "mobileBreakpointType": "defaults",
+        "action": "replace",
+        "className": "",
+        "x": 800,
+        "y": 1530,
+        "wires": [
+            []
+        ]
+    }
+]

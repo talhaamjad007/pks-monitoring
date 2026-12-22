@@ -1,0 +1,4 @@
+CREATE DATABASE "pks" WITH DURATION 7d REPLICATION 1 SHARD DURATION 1d NAME "raw_7d"
+CREATE RETENTION POLICY "agg_90d" ON "pks" DURATION 90d REPLICATION 1 SHARD DURATION 7d
+CREATE RETENTION POLICY "events_365d" ON "pks" DURATION 365d REPLICATION 1 SHARD DURATION 7d
+CREATE CONTINUOUS QUERY "cq_sensor_1m" ON "pks" BEGIN SELECT mean("value") AS "mean_value", min("value") AS "min_value", max("value") AS "max_value", count("value") AS "n" INTO "pks"."agg_90d"."sensor_reading_1m" FROM "pks"."raw_7d"."sensor_reading" GROUP BY time(1m), "device_id", "location", "sensor_type", "unit" END
