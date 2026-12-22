@@ -1,5 +1,7 @@
 # Virtual Palm Oil Mill (PKS) Monitoring and Control
 
+IoT Final Project, Master of Informatics Program. Compiled by Talha Amjad.
+
 A prototype that monitors and controls a virtual palm oil mill in real time, built without hardware:
 
 **8 simulated sensors → MQTT → Kafka → InfluxDB → Node-RED dashboard, with threshold alerts and two virtual actuators.**
