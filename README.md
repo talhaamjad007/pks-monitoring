@@ -1,13 +1,12 @@
 # Virtual Palm Oil Mill (PKS) Monitoring and Control
 
-<img width="2880" height="5532" alt="PKS Monitoring Dashboard" src="https://github.com/user-attachments/assets/d4d929fc-d298-4759-a2fe-ba9ae9f991fc" />
-
 IoT Final Project, Master of Informatics Program. Compiled by Talha Amjad.
 
 A prototype that monitors and controls a virtual palm oil mill in real time, built without hardware:
 
 **8 simulated sensors → MQTT → Kafka → InfluxDB → Node-RED dashboard, with threshold alerts and two virtual actuators.**
 
+<img width="2880" height="5532" alt="PKS Monitoring Dashboard" src="https://github.com/user-attachments/assets/d4d929fc-d298-4759-a2fe-ba9ae9f991fc" />
 ```
  Flow 1             Flow 2                 Flow 3                 Flow 4                  Flow 5            Flow 6
  Simulator   MQTT   Ingest        Kafka    Consumer        Influx  Rules + presence  MQTT  Virtual    MQTT   Dashboard
